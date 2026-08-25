@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>열평형 가상실험</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Pretendard","Noto Sans KR",Arial,sans-serif;
+  background:#f6f4f9;
+  color:#253042;
+}
+.app{max-width:1280px;margin:20px auto;padding:0 16px}
+h1{margin:0 0 6px;font-size:28px}
+.sub{color:#697386;margin-bottom:16px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{
+  background:#fff;
+  border:1px solid #e7e2eb;
+  border-radius:18px;
+  padding:18px;
+  box-shadow:0 5px 18px rgba(74,65,95,.07);
+}
+.card h2{margin:0 0 12px;font-size:18px}
+.same{
+  text-align:center;
+  padding:9px 12px;
+  background:#f3eef8;
+  border:1px solid #e4daed;
+  border-radius:10px;
+  margin-bottom:12px;
+  font-weight:700;
+}
+.lab{
+  height:500px;
+  position:relative;
+  background:#faf9fc;
+  border:1px solid #eee9f1;
+  border-radius:14px;
+  overflow:hidden;
+}
+.guide{
+  position:absolute;top:12px;left:0;right:0;
+  text-align:center;color:#7a8392;font-size:13px;font-weight:700;
+}
+.object{
+  position:absolute;
+  bottom:38px;
+  width:220px;
+  text-align:center;
+  cursor:grab;
+  touch-action:pan-y;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.object:active{cursor:grabbing}
+.object.dragging{
+  touch-action:none;
+  cursor:grabbing;
+}
+#objA{left:7%}
+#objB{right:7%}
+.obj-label{
+  font-size:23px;
+  font-weight:900;
+  margin-bottom:8px;
+}
+.tank{
+  position:relative;
+  width:112px;
+  height:198px;
+  margin:auto;
+  border:6px solid #5f6671;
+  border-radius:2px;
+  overflow:hidden;
+  background:#fff;
+  transition:width .22s ease,height .22s ease,background-color .18s linear;
+}
+.fill{
+  position:absolute;inset:0;
+  z-index:0;
+  transition:background-color .18s linear;
+}
+.particles{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:1;
+  pointer-events:none;
+}
+.temp{
+  position:absolute;
+  left:0;right:0;top:42px;
+  z-index:2;
+  text-align:center;
+  font-size:29px;
+  font-weight:900;
+  letter-spacing:-1px;
+  text-shadow:0 1px 0 rgba(255,255,255,.45);
+}
+.mass{
+  margin-top:10px;
+  font-size:18px;
+  font-weight:800;
+  color:#4d596a;
+}
+.heat{
+  position:absolute;
+  top:170px;left:50%;
+  transform:translateX(-50%);
+  text-align:center;
+  opacity:0;
+  transition:opacity .2s;
+  pointer-events:none;
+}
+.heat.show{opacity:1}
+.heat .txt{font-size:14px;font-weight:900;color:#864653;white-space:nowrap}
+.heat .arrow{font-size:42px;font-weight:900;color:#dc5a6a;line-height:1}
+.controls{
+  margin-top:14px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.control{
+  background:#faf8fc;
+  border:1px solid #ece6f0;
+  border-radius:12px;
+  padding:12px;
+}
+.control b{display:block;margin-bottom:7px}
+.row{display:grid;grid-template-columns:1fr 76px;gap:8px;align-items:center}
+input[type=range]{width:100%}
+input[type=number]{
+  width:100%;
+  padding:7px 8px;
+  border:1px solid #d8d2df;
+  border-radius:8px;
+  font-size:16px;
+  background:#fff;
+}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{
+  border:0;border-radius:9px;padding:10px 14px;
+  font-weight:800;cursor:pointer;background:#eae5ef;color:#344054;
+}
+button.primary{background:#8ea4de;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+canvas.graph{
+  width:100%;
+  height:410px;
+  background:#fff;
+  border-radius:10px;
+}
+.calc{
+  margin-top:14px;
+  background:#f9fbfa;
+  border:1px solid #e4ece7;
+  border-radius:13px;
+  padding:14px;
+}
+.formula{
+  background:#fff;
+  border:1px solid #e8e2eb;
+  border-radius:10px;
+  padding:15px 10px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:20px;font-weight:800;
+}
+.frac{display:inline-flex;flex-direction:column;min-width:240px;text-align:center}
+.frac .top{border-bottom:2px solid #253042;padding:0 8px 5px}
+.frac .bot{padding:5px 8px 0}
+.symbols{
+  margin-top:9px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5px 14px;
+  font-size:13px;color:#566273;
+}
+.symbols .wide{grid-column:1/-1}
+.answer{
+  margin-top:12px;
+  display:grid;
+  grid-template-columns:1fr 120px 95px;
+  gap:8px;
+  align-items:center;
+}
+.result{margin-top:9px;font-weight:800;min-height:22px}
+.note{margin-top:10px;font-size:12px;color:#6d7786;line-height:1.5}
+@media(max-width:1024px){
+  .app{max-width:100%;padding:0 12px}
+  .layout{grid-template-columns:1fr}
+  .lab{height:520px}
+  canvas.graph{height:380px}
+}
+@media(max-width:700px){
+  .app{padding:0 8px}
+  h1{font-size:23px}
+  .sub{font-size:13px}
+  .card{padding:12px}
+  .lab{height:440px}
+  .object{width:145px}
+  .tank{max-width:100%}
+  .temp{font-size:22px}
+  .controls{grid-template-columns:1fr}
+  .answer{grid-template-columns:1fr}
+  .heat{top:165px}
+  .actions{display:grid;grid-template-columns:1fr 1fr}
+  .actions button{min-height:46px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>열평형 가상실험</h1>
+  <div class="sub">온도와 질량이 다른 같은 물질 두 개를 접촉시켜 열평형을 관찰해 보세요.</div>
+
+  <div class="layout">
+    <section class="card">
+      <h2>① 가상실험</h2>
+      <div class="same">물체 A와 물체 B는 <b>같은 물질</b>입니다.</div>
+
+      <div class="lab" id="lab">
+        <div class="guide">물체를 끌어서 서로 접촉시키세요.</div>
+
+        <div class="object" id="objA">
+          <div class="obj-label">물체 A</div>
+          <div class="tank" id="tankA">
+            <div class="fill" id="fillA"></div>
+            <canvas class="particles" id="particlesA"></canvas>
+            <div class="temp" id="tempAView">80.0℃</div>
+          </div>
+          <div class="mass" id="massAView">100 g</div>
+        </div>
+
+        <div class="heat" id="heat">
+          <div class="txt" id="heatText">열 이동 A → B</div>
+          <div class="arrow" id="heatArrow">→</div>
+        </div>
+
+        <div class="object" id="objB">
+          <div class="obj-label">물체 B</div>
+          <div class="tank" id="tankB">
+            <div class="fill" id="fillB"></div>
+            <canvas class="particles" id="particlesB"></canvas>
+            <div class="temp" id="tempBView">20.0℃</div>
+          </div>
+          <div class="mass" id="massBView">100 g</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <b>A의 처음 온도</b>
+          <div class="row">
+            <input id="tempA" type="range" min="0" max="100" step="1" value="80">
+            <input id="tempANum" type="number" min="0" max="100" step="1" value="80">
+          </div>
+        </div>
+        <div class="control">
+          <b>B의 처음 온도</b>
+          <div class="row">
+            <input id="tempB" type="range" min="0" max="100" step="1" value="20">
+            <input id="tempBNum" type="number" min="0" max="100" step="1" value="20">
+          </div>
+        </div>
+        <div class="control">
+          <b>A의 질량</b>
+          <div class="row">
+            <input id="massA" type="range" min="50" max="500" step="50" value="100">
+            <input id="massANum" type="number" min="50" max="500" step="50" value="100">
+          </div>
+        </div>
+        <div class="control">
+          <b>B의 질량</b>
+          <div class="row">
+            <input id="massB" type="range" min="50" max="500" step="50" value="100">
+            <input id="massBNum" type="number" min="50" max="500" step="50" value="100">
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="contactBtn" class="primary">두 물체 접촉시키기</button>
+        <button id="pauseBtn">일시정지</button>
+        <button id="resetBtn">처음으로</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>② 시간에 따른 온도 변화</h2>
+      <canvas class="graph" id="graph" width="620" height="410"></canvas>
+
+      <div class="calc">
+        <div class="formula">
+          <span>T<sub>평형</sub> =</span>
+          <span class="frac">
+            <span class="top">m<sub>A</sub>T<sub>A</sub> + m<sub>B</sub>T<sub>B</sub></span>
+            <span class="bot">m<sub>A</sub> + m<sub>B</sub></span>
+          </span>
+        </div>
+
+        <div class="symbols">
+          <div><b>m<sub>A</sub></b> : 물체 A의 질량</div>
+          <div><b>T<sub>A</sub></b> : 물체 A의 처음 온도</div>
+          <div><b>m<sub>B</sub></b> : 물체 B의 질량</div>
+          <div><b>T<sub>B</sub></b> : 물체 B의 처음 온도</div>
+          <div class="wide"><b>T<sub>평형</sub></b> : 두 물체가 열평형에 도달했을 때의 온도</div>
+        </div>
+
+        <div class="answer">
+          <b>내가 계산한 평형 온도</b>
+          <input id="studentAnswer" type="number" step="0.1" placeholder="℃">
+          <button id="checkBtn" class="primary">확인</button>
+        </div>
+        <div id="result" class="result"></div>
+        <div class="note">가정: 두 물체는 같은 물질이고, 외부와의 열 출입은 없습니다.</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const els = {};
+[
+"lab","objA","objB","tankA","tankB","fillA","fillB","particlesA","particlesB",
+"tempAView","tempBView","massAView","massBView","tempA","tempANum","tempB","tempBNum",
+"massA","massANum","massB","massBNum","pauseBtn","resetBtn","graph","studentAnswer",
+"checkBtn","result","heat","heatText","heatArrow","contactBtn"
+].forEach(id=>els[id]=$(id));
+
+let initialA=80, initialB=20, massA=100, massB=100;
+let currentA=80, currentB=20;
+let elapsed=0, running=false, timer=null;
+let history=[{t:0,a:80,b:20}];
+let showEq=false;
+let dragging=null, dragOffsetX=0;
+
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function equilibrium(){return (massA*initialA+massB*initialB)/(massA+massB)}
+
+function tempColor(t){
+  const x=clamp(t/100,0,1);
+  const r=Math.round(70+185*x);
+  const g=Math.round(150-65*x);
+  const b=Math.round(245-170*x);
+  return `rgb(${r},${g},${b})`;
+}
+function particleColor(t){
+  if(t>=50){
+    const k=(t-50)/50;
+    return `rgb(${Math.round(215+30*k)},${Math.round(70-20*k)},${Math.round(70-20*k)})`;
+  }else{
+    const k=t/50;
+    return `rgb(${Math.round(35+25*k)},${Math.round(105+35*k)},${Math.round(215+20*k)})`;
+  }
+}
+
+function setInitialPositions(){
+  els.objA.style.left="7%"; els.objA.style.right="auto";
+  els.objB.style.right="7%"; els.objB.style.left="auto";
+}
+
+function objectsTouch(){
+  const a=els.tankA.getBoundingClientRect();
+  const b=els.tankB.getBoundingClientRect();
+  return a.right>=b.left && b.right>=a.left && a.bottom>=b.top && b.bottom>=a.top;
+}
+
+function lockControls(lock){
+  ["tempA","tempANum","tempB","tempBNum","massA","massANum","massB","massBNum"]
+  .forEach(k=>els[k].disabled=lock);
+}
+
+function sizeFromMass(mass){
+  const minMass=50, maxMass=500;
+
+  // 질량이 커질수록 가로 길이만 증가하고 높이는 고정한다.
+  const minW=70;
+  const maxW=210;
+  const fixedH=198;
+
+  const normalized=
+    (Math.sqrt(mass)-Math.sqrt(minMass)) /
+    (Math.sqrt(maxMass)-Math.sqrt(minMass));
+
+  const width=minW+normalized*(maxW-minW);
+
+  return {width,height:fixedH};
+}
+
+function refresh(){
+  els.tempAView.textContent=currentA.toFixed(1)+"℃";
+  els.tempBView.textContent=currentB.toFixed(1)+"℃";
+  els.massAView.textContent=massA+" g";
+  els.massBView.textContent=massB+" g";
+
+  const sizeA=sizeFromMass(massA);
+  const sizeB=sizeFromMass(massB);
+
+  els.tankA.style.width=sizeA.width+"px";
+  els.tankA.style.height=sizeA.height+"px";
+  els.tankB.style.width=sizeB.width+"px";
+  els.tankB.style.height=sizeB.height+"px";
+
+  const tempSizeA=Math.max(16,Math.min(25,sizeA.width*0.16));
+  const tempSizeB=Math.max(16,Math.min(25,sizeB.width*0.16));
+  els.tempAView.style.fontSize=tempSizeA+"px";
+  els.tempBView.style.fontSize=tempSizeB+"px";
+  els.tempAView.style.top="28px";
+  els.tempBView.style.top="28px";
+
+  els.fillA.style.backgroundColor=tempColor(currentA);
+  els.fillB.style.backgroundColor=tempColor(currentB);
+
+  updateHeat();
+  drawGraph();
+}
+
+function updateHeat(){
+  const diff=currentA-currentB;
+  if(!objectsTouch() || Math.abs(diff)<0.08){
+    els.heat.classList.remove("show");
+    return;
+  }
+  els.heat.classList.add("show");
+  if(diff>0){
+    els.heatText.textContent="열 이동  A → B";
+    els.heatArrow.textContent="→";
+  }else{
+    els.heatText.textContent="열 이동  B → A";
+    els.heatArrow.textContent="←";
+  }
+}
+
+function bindPair(range,num,cb){
+  range.addEventListener("input",()=>{num.value=range.value;cb(+range.value)});
+  num.addEventListener("input",()=>{
+    let v=clamp(+num.value,+range.min,+range.max);
+    range.value=v;cb(v);
+  });
+}
+bindPair(els.tempA,els.tempANum,v=>{if(!running){initialA=currentA=v;resetHistory()}});
+bindPair(els.tempB,els.tempBNum,v=>{if(!running){initialB=currentB=v;resetHistory()}});
+bindPair(els.massA,els.massANum,v=>{if(!running){massA=v;resetHistory()}});
+bindPair(els.massB,els.massBNum,v=>{if(!running){massB=v;resetHistory()}});
+
+function resetHistory(){
+  elapsed=0; history=[{t:0,a:currentA,b:currentB}];
+  showEq=false; els.result.textContent="";
+  refresh();
+}
+
+function start(){
+  if(running)return;
+  running=true;
+  lockControls(true);
+  els.contactBtn.disabled=true;
+  timer=setInterval(step,100);
+}
+function pause(){
+  if(!running)return;
+  running=false; clearInterval(timer);
+}
+function step(){
+  const eq=equilibrium();
+  const diff=currentA-currentB;
+  if(Math.abs(diff)<0.08){
+    currentA=eq; currentB=eq;
+    history.push({t:elapsed,a:currentA,b:currentB});
+    running=false;
+    clearInterval(timer);
+    els.contactBtn.disabled=true;
+    refresh();
+    return;
+  }
+  const k=.04;
+  const q=k*diff;
+  currentA-=q*massB/(massA+massB);
+  currentB+=q*massA/(massA+massB);
+  elapsed+=.1;
+  history.push({t:elapsed,a:currentA,b:currentB});
+  if(history.length>500)history.shift();
+  refresh();
+}
+function reset(){
+  clearInterval(timer);running=false;lockControls(false);
+  initialA=+els.tempA.value;initialB=+els.tempB.value;
+  massA=+els.massA.value;massB=+els.massB.value;
+  currentA=initialA;currentB=initialB;
+  elapsed=0;history=[{t:0,a:currentA,b:currentB}];
+  showEq=false;els.studentAnswer.value="";els.result.textContent="";
+  els.pauseBtn.textContent="일시정지";
+  els.contactBtn.disabled=false;
+  setInitialPositions();refresh();
+}
+function bringObjectsTogether(){
+  if(running)return;
+
+  const area=els.lab.getBoundingClientRect();
+  const aRect=els.objA.getBoundingClientRect();
+  const bRect=els.objB.getBoundingClientRect();
+
+  const aWidth=aRect.width;
+  const bWidth=bRect.width;
+
+  // 화면 중앙을 기준으로 두 물체가 맞닿도록 배치.
+  const center=area.width/2;
+  const gap=-8; // 테두리가 살짝 겹쳐 확실히 접촉 판정되도록 함
+
+  const aLeft=center-aWidth+gap/2;
+  const bLeft=center-gap/2;
+
+  els.objA.style.left=Math.max(0,aLeft)+"px";
+  els.objA.style.right="auto";
+
+  els.objB.style.left=Math.min(area.width-bWidth,bLeft)+"px";
+  els.objB.style.right="auto";
+
+  setTimeout(()=>{
+    if(objectsTouch()) start();
+  },60);
+}
+
+els.contactBtn.addEventListener("click",bringObjectsTogether);
+
+els.pauseBtn.addEventListener("click",()=>{
+  if(running){pause();els.pauseBtn.textContent="계속";}
+  else if(history.length>1 && Math.abs(currentA-currentB)>=.08){start();els.pauseBtn.textContent="일시정지";}
+});
+els.resetBtn.addEventListener("click",reset);
+
+function pointerDown(e,obj){
+  if(running)return;
+  dragging=obj;
+  obj.classList.add("dragging");
+
+  const r=obj.getBoundingClientRect();
+  dragOffsetX=e.clientX-r.left;
+
+  try{ obj.setPointerCapture(e.pointerId); }catch(err){}
+}
+
+function pointerMove(e){
+  if(!dragging||running)return;
+
+  // 손가락 드래그 중에는 페이지 스크롤보다 물체 이동을 우선.
+  if(e.cancelable) e.preventDefault();
+
+  const area=els.lab.getBoundingClientRect();
+  const r=dragging.getBoundingClientRect();
+
+  let x=e.clientX-area.left-dragOffsetX;
+  x=Math.max(0,Math.min(area.width-r.width,x));
+
+  dragging.style.left=x+"px";
+  dragging.style.right="auto";
+
+  if(objectsTouch()){
+    dragging.classList.remove("dragging");
+    dragging=null;
+    start();
+  }
+}
+
+function pointerUp(){
+  if(dragging) dragging.classList.remove("dragging");
+  dragging=null;
+}
+
+els.objA.addEventListener("pointerdown",e=>pointerDown(e,els.objA));
+els.objB.addEventListener("pointerdown",e=>pointerDown(e,els.objB));
+window.addEventListener("pointermove",pointerMove,{passive:false});
+window.addEventListener("pointerup",pointerUp);
+window.addEventListener("pointercancel",pointerUp);
+
+els.checkBtn.addEventListener("click",()=>{
+  const ans=parseFloat(els.studentAnswer.value);
+  const eq=equilibrium();
+  if(Number.isNaN(ans)){els.result.textContent="평형 온도를 입력하세요.";showEq=false;drawGraph();return;}
+  if(Math.abs(currentA-currentB)>=.08){els.result.textContent="먼저 두 물체를 접촉시켜 열평형에 도달하게 하세요.";showEq=false;drawGraph();return;}
+  const err=Math.abs(ans-eq);
+  if(err<=.1){
+    els.result.textContent=`정답입니다. 이론적 평형 온도는 ${eq.toFixed(1)}℃입니다.`;
+    showEq=true;
+  }else{
+    els.result.textContent="다시 계산해 보세요.";
+    showEq=false;
+  }
+  drawGraph();
+});
+
+function drawGraph(){
+  const c=els.graph,ctx=c.getContext("2d"),W=c.width,H=c.height;
+  const ml=55,mr=15,mt=25,mb=42;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  ctx.font="12px Arial";ctx.fillStyle="#667085";
+  ctx.strokeStyle="#e6e9ef";ctx.lineWidth=1;
+  for(let temp=0;temp<=100;temp+=20){
+    const y=mt+(100-temp)/100*(H-mt-mb);
+    ctx.beginPath();ctx.moveTo(ml,y);ctx.lineTo(W-mr,y);ctx.stroke();
+    ctx.fillText(temp+"℃",15,y+4);
+  }
+  const last=history[history.length-1]?.t||0;
+  const maxT=Math.max(10,Math.ceil(last/5)*5);
+  for(let i=0;i<=5;i++){
+    const x=ml+i/5*(W-ml-mr);
+    ctx.beginPath();ctx.moveTo(x,mt);ctx.lineTo(x,H-mb);ctx.stroke();
+    ctx.fillText((maxT*i/5).toFixed(0),x-6,H-20);
+  }
+  ctx.strokeStyle="#4b5563";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(ml,mt);ctx.lineTo(ml,H-mb);ctx.lineTo(W-mr,H-mb);ctx.stroke();
+  function plot(key,color){
+    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
+    history.forEach((p,i)=>{
+      const x=ml+(p.t/maxT)*(W-ml-mr);
+      const y=mt+(100-p[key])/100*(H-mt-mb);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });ctx.stroke();
+  }
+  plot("a","#ef4444");plot("b","#2563eb");
+  ctx.fillStyle="#ef4444";ctx.fillRect(W-180,12,14,4);
+  ctx.fillStyle="#344054";ctx.fillText("물체 A",W-158,17);
+  ctx.fillStyle="#2563eb";ctx.fillRect(W-108,12,14,4);
+  ctx.fillStyle="#344054";ctx.fillText("물체 B",W-86,17);
+  if(showEq){
+    const eq=equilibrium();
+    const y=mt+(100-eq)/100*(H-mt-mb);
+    ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle="#10b981";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(ml,y);ctx.lineTo(W-mr,y);ctx.stroke();ctx.restore();
+    ctx.fillStyle="#10b981";ctx.font="bold 13px Arial";
+    ctx.fillText(`평형 온도 ${eq.toFixed(1)}℃`,W-150,38);
+  }
+}
+
+const systems={
+  A:{canvas:els.particlesA,getTemp:()=>currentA,p:[],lastMass:null},
+  B:{canvas:els.particlesB,getTemp:()=>currentB,p:[],lastMass:null}
+};
+function initParticles(s){
+  const c=s.canvas,r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  c.width=Math.max(1,Math.floor(r.width*dpr));
+  c.height=Math.max(1,Math.floor(r.height*dpr));
+
+  const isA=s===systems.A;
+  const mass=isA?massA:massB;
+  const particleCount=Math.round(12+(mass-50)/(500-50)*36);
+
+  s.p=[];
+  const padX=c.width*.12,padY=c.height*.08;
+  for(let i=0;i<particleCount;i++){
+    s.p.push({
+      bx:padX+Math.random()*(c.width-2*padX),
+      by:padY+Math.random()*(c.height-2*padY),
+      px:Math.random()*Math.PI*2,
+      py:Math.random()*Math.PI*2
+    });
+  }
+}
+function drawParticles(s,time){
+  const c=s.canvas,r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const currentMass=s===systems.A?massA:massB;
+  if(
+    c.width!==Math.floor(r.width*dpr) ||
+    c.height!==Math.floor(r.height*dpr) ||
+    !s.p.length ||
+    s.lastMass!==currentMass
+  ){
+    initParticles(s);
+    s.lastMass=currentMass;
+  }
+  const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
+  const temp=s.getTemp();
+  const amp=(1.2+temp*.045)*dpr;
+  const spd=.0025+temp*.000075;
+  const rad=Math.max(3.2,Math.min(6,r.width*0.035))*dpr;
+  ctx.fillStyle=particleColor(temp);
+  for(const p of s.p){
+    const x=p.bx+Math.sin(time*spd+p.px)*amp;
+    const y=p.by+Math.cos(time*spd*1.15+p.py)*amp;
+    ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();
+  }
+}
+function animate(t){
+  drawParticles(systems.A,t);drawParticles(systems.B,t);
+  requestAnimationFrame(animate);
+}
+setInitialPositions();refresh();requestAnimationFrame(animate);
+
+let resizeTimer=null;
+window.addEventListener("resize",()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    if(!running && history.length===1){
+      setInitialPositions();
+      refresh();
+    }
+  },120);
+});
+
+</script>
+</body>
+</html>
